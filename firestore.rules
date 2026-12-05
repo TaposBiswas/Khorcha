@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidAccount(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.type is string && data.type.size() > 0 && data.type.size() <= 50 &&
+             data.initialBalancePoisha is int &&
+             data.isActive is bool &&
+             (!('accountNumber' in data) || (data.accountNumber is string && data.accountNumber.size() <= 100)) &&
+             (!('accountNumberOrNickname' in data) || (data.accountNumberOrNickname is string && data.accountNumberOrNickname.size() <= 100)) &&
+             (!('colorHex' in data) || (data.colorHex is string && data.colorHex.size() <= 20)) &&
+             (!('iconName' in data) || (data.iconName is string && data.iconName.size() <= 50)) &&
+             (!('iconKey' in data) || (data.iconKey is string && data.iconKey.size() <= 50)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidTransaction(data) {
+      return data.amountPoisha is int && data.amountPoisha >= 0 &&
+             data.type is string && (data.type == 'EXPENSE' || data.type == 'INCOME' || data.type == 'TRANSFER') &&
+             data.category is string && data.category.size() > 0 && data.category.size() <= 100 &&
+             data.date is int &&
+             (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 100)) &&
+             (!('fromAccountId' in data) || (data.fromAccountId is string && data.fromAccountId.size() <= 100)) &&
+             (!('toAccountId' in data) || (data.toAccountId is string && data.toAccountId.size() <= 100)) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             (!('merchantOrRecipient' in data) || (data.merchantOrRecipient is string && data.merchantOrRecipient.size() <= 200)) &&
+             (!('feePoisha' in data) || data.feePoisha is int) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.kind is string && (data.kind == 'EXPENSE' || data.kind == 'INCOME') &&
+             (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 100)) &&
+             (!('iconName' in data) || (data.iconName is string && data.iconName.size() <= 50)) &&
+             (!('iconKey' in data) || (data.iconKey is string && data.iconKey.size() <= 50)) &&
+             (!('colorHex' in data) || (data.colorHex is string && data.colorHex.size() <= 20)) &&
+             (!('isCustom' in data) || data.isCustom is bool) &&
+             (!('subcategories' in data) || (data.subcategories is list && data.subcategories.size() <= 50)) &&
+             (!('subcategoriesRaw' in data) || (data.subcategoriesRaw is string && data.subcategoriesRaw.size() <= 1000)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidSettings(data) {
+      return (!('hideBalance' in data) || data.hideBalance is bool) &&
+             (!('themeMode' in data) || (data.themeMode is string && data.themeMode.size() <= 50)) &&
+             (!('reminderEnabled' in data) || data.reminderEnabled is bool) &&
+             (!('reminderHour' in data) || data.reminderHour is int) &&
+             (!('reminderMinute' in data) || data.reminderMinute is int) &&
+             (!('requirePin' in data) || data.requirePin is bool) &&
+             (!('pinHash' in data) || (data.pinHash is string && data.pinHash.size() <= 128)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /accounts/{accountId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         request.resource.data.createdAt is timestamp &&
+                         request.resource.data.createdAt <= request.time &&
+                         isValidAccount(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isValidAccount(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /transactions/{transactionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         request.resource.data.createdAt is timestamp &&
+                         request.resource.data.createdAt <= request.time &&
+                         isValidTransaction(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isValidTransaction(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /categories/{categoryId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         request.resource.data.createdAt is timestamp &&
+                         request.resource.data.createdAt <= request.time &&
+                         isValidCategory(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isValidCategory(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /settings/{settingId} {
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidSettings(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

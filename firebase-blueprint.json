@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "Account": {
+      "title": "Account",
+      "description": "Financial account such as Bank, bKash, Rocket, Nagad, or Cash wallet.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the account"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of account e.g. Bank Account, bKash, Rocket, Nagad, Cash"
+        },
+        "initialBalancePoisha": {
+          "type": "integer",
+          "description": "Initial balance in poisha (1 BDT = 100 poisha)"
+        },
+        "accountNumberOrNickname": {
+          "type": "string",
+          "description": "Optional account number or nickname"
+        },
+        "colorHex": {
+          "type": "string",
+          "description": "Hex color code for account card"
+        },
+        "iconName": {
+          "type": "string",
+          "description": "Icon identifier for account"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the account is active"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["name", "type", "initialBalancePoisha", "isActive", "createdAt"]
+    },
+    "TransactionItem": {
+      "title": "TransactionItem",
+      "description": "Expense, Income, or Transfer transaction record.",
+      "type": "object",
+      "properties": {
+        "amountPoisha": {
+          "type": "integer",
+          "description": "Transaction amount in poisha"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["EXPENSE", "INCOME", "TRANSFER"],
+          "description": "Type of transaction"
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary category name"
+        },
+        "subcategory": {
+          "type": "string",
+          "description": "Optional subcategory name"
+        },
+        "fromAccountId": {
+          "type": "string",
+          "description": "Source account ID for expense or transfer"
+        },
+        "toAccountId": {
+          "type": "string",
+          "description": "Destination account ID for income or transfer"
+        },
+        "date": {
+          "type": "integer",
+          "description": "Epoch timestamp in milliseconds"
+        },
+        "description": {
+          "type": "string",
+          "description": "Transaction notes or description"
+        },
+        "merchantOrRecipient": {
+          "type": "string",
+          "description": "Merchant or recipient name"
+        },
+        "feePoisha": {
+          "type": "integer",
+          "description": "Optional transfer fee in poisha"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["amountPoisha", "type", "category", "date", "createdAt"]
+    },
+    "CategoryItem": {
+      "title": "CategoryItem",
+      "description": "Expense or income category and its subcategories.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Category name"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["EXPENSE", "INCOME"],
+          "description": "Category kind"
+        },
+        "groupName": {
+          "type": "string",
+          "description": "Category group name"
+        },
+        "iconName": {
+          "type": "string",
+          "description": "Icon identifier"
+        },
+        "colorHex": {
+          "type": "string",
+          "description": "Hex color code"
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "True if user created"
+        },
+        "subcategories": {
+          "type": "array",
+          "description": "List of subcategory names"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["name", "kind", "groupName", "createdAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences and security settings.",
+      "type": "object",
+      "properties": {
+        "hideBalance": {
+          "type": "boolean",
+          "description": "Privacy hide balance toggle"
+        },
+        "themeMode": {
+          "type": "string",
+          "description": "Selected theme mode name"
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Daily reminder notification toggle"
+        },
+        "reminderHour": {
+          "type": "integer",
+          "description": "Daily reminder hour"
+        },
+        "reminderMinute": {
+          "type": "integer",
+          "description": "Daily reminder minute"
+        },
+        "requirePin": {
+          "type": "boolean",
+          "description": "App lock PIN enabled"
+        },
+        "pinHash": {
+          "type": "string",
+          "description": "Hashed 4-6 digit PIN"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": "Account",
+      "description": "User financial accounts"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "TransactionItem",
+      "description": "User financial transactions"
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": "CategoryItem",
+      "description": "User categories"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": "UserSettings",
+      "description": "User preferences and settings"
+    }
+  }
+}
